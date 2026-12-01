@@ -275,8 +275,8 @@ requestAnimationFrame(gambar);
 
 /* ===== 5. Penanganan Pengiriman Form Kontak (Formspree + Supabase) ===== */
 // Isi kredensial project Supabase kamu di sini (Project Settings -> API)
-const SUPABASE_URL = '';       // contoh: 'https://xxxxxxxxxxxx.supabase.co'
-const SUPABASE_ANON_KEY = '';  // anon / publishable key dari Supabase
+const SUPABASE_URL = 'https://mcqvsuyzccnfmckdgshg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_m1lt0g7jKEIeSeB8nLH3Fw_-0XMDG0d';
 const SUPABASE_TABEL = 'pesan_kontak';
 
 const formKontak = document.querySelector('.form-kontak');
@@ -301,14 +301,20 @@ async function kirimKeFormspree(form, formData) {
 async function simpanKeSupabase(payload) {
   const baseUrl = SUPABASE_URL.trim().replace(/\/+$/, '');
   const anonKey = SUPABASE_ANON_KEY.trim();
+  const headers = {
+    'Content-Type': 'application/json',
+    'apikey': anonKey,
+    'Prefer': 'return=minimal'
+  };
+  // Legacy anon key berbentuk JWT (eyJ...) perlu Authorization Bearer;
+  // publishable key baru (sb_publishable_...) hanya menggunakan header apikey.
+  if (!anonKey.startsWith('sb_')) {
+    headers['Authorization'] = `Bearer ${anonKey}`;
+  }
+
   const respon = await fetch(`${baseUrl}/rest/v1/${SUPABASE_TABEL}`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': anonKey,
-      'Authorization': `Bearer ${anonKey}`,
-      'Prefer': 'return=minimal'
-    },
+    headers,
     body: JSON.stringify(payload)
   });
   if (!respon.ok) {
