@@ -342,28 +342,32 @@ if (formKontak) {
     };
 
     const supabaseAktif = Boolean(SUPABASE_URL.trim() && SUPABASE_ANON_KEY.trim());
-    const tugas = [kirimKeFormspree(formKontak, data)];
-    if (supabaseAktif) tugas.push(simpanKeSupabase(payloadDb));
+    const tugas = [{ nama: 'Formspree', promise: kirimKeFormspree(formKontak, data) }];
+    if (supabaseAktif) {
+      tugas.push({ nama: 'Database', promise: simpanKeSupabase(payloadDb) });
+    }
 
     try {
-      const hasil = await Promise.allSettled(tugas);
-      const adaBerhasil = hasil.some((r) => r.status === 'fulfilled');
-      const adaGagal = hasil.some((r) => r.status === 'rejected');
+      const hasil = await Promise.allSettled(tugas.map((t) => t.promise));
+      const gagalList = hasil
+        .map((r, i) => (r.status === 'rejected' ? { tujuan: tugas[i].nama, alasan: r.reason?.message || 'Error' } : null))
+        .filter(Boolean);
 
-      if (adaBerhasil && !adaGagal) {
+      if (gagalList.length === 0) {
         statusForm.className = 'form-status sukses';
         statusForm.textContent = supabaseAktif
           ? 'Pesan berhasil terkirim & tersimpan ke database! Terima kasih.'
           : 'Pesan berhasil terkirim! Terima kasih.';
         formKontak.reset();
-      } else if (adaBerhasil && adaGagal) {
+      } else if (gagalList.length < tugas.length) {
+        console.error('Sebagian tujuan gagal:', gagalList);
         statusForm.className = 'form-status sukses';
-        statusForm.textContent = 'Pesan terkirim, namun salah satu tujuan gagal diproses.';
+        statusForm.textContent = `Pesan terkirim, namun ${gagalList.map((g) => `${g.tujuan} gagal (${g.alasan})`).join('; ')}.`;
         formKontak.reset();
       } else {
-        const errorPertama = hasil.find((r) => r.status === 'rejected')?.reason?.message;
+        console.error('Semua tujuan gagal:', gagalList);
         statusForm.className = 'form-status gagal';
-        statusForm.textContent = errorPertama || 'Gagal mengirim pesan. Silakan coba lagi.';
+        statusForm.textContent = gagalList[0].alasan || 'Gagal mengirim pesan. Silakan coba lagi.';
       }
     } catch (err) {
       statusForm.className = 'form-status gagal';
