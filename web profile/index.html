@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<script>try { if (localStorage.getItem('tema') === 'terang') document.documentElement.setAttribute('data-tema', 'terang'); } catch (e) {}</script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Razaq | Mahasiswa Sistem Informasi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>try { if (localStorage.getItem('tema') === 'terang') document.documentElement.setAttribute('data-tema', 'terang'); } catch (e) {}</script>
+</head>
+<body>
+
+  <!-- Latar bintang bergerak (digambar oleh js/script.js) -->
+  <canvas id="bintang" aria-hidden="true"></canvas>
+
+  <!-- Menu navigasi -->
+  <nav class="nav">
+    <a href="#beranda" class="logo">R</a>
+    <ul>
+      <li><a href="#beranda">Beranda</a></li>
+      <li><a href="#tentang">Tentang</a></li>
+      <li><a href="#pendidikan">Pendidikan</a></li>
+      <li><a href="#project">Project</a></li>
+      <li><a href="#keahlian">Keahlian</a></li>
+      <li><a href="#kontak" class="hubungi">Kontak</a></li>
+    </ul>
+    <button class="tema" id="tombol-tema" type="button" aria-label="Ganti ke tema terang">☀</button>
+  </nav>
+
+
+  <main>
+    <!-- Beranda -->
+    <section id="beranda" class="hero">
+      <h1>Razaq</h1>
+      <p class="sapaan">Seorang <em>mahasiswa</em> Sistem Informasi.</p>
+      <p>Saya suka merancang sistem yang rapi, dari basis data sampai tampilan, dan sedang belajar membangun web dari nol.</p>
+      <div class="tombol-baris">
+        <a href="#tentang" class="tombol utama">Kenali saya</a>
+        <a href="#kontak" class="tombol">Hubungi saya</a>
+      </div>
+      <span class="scroll">Gulir ke bawah</span>
+    </section>
+
+    <!-- Tentang -->
+    <section id="tentang" class="tentang">
+      <h2>Tentang saya</h2>
+      <p>Saya Razaq, mahasiswa Sistem Informasi semester 5 di Universitas Gunadarma. Saya tertarik pada pemrograman berbasis web. Saat ini saya sedang belajar membangun website dengan HTML dan CSS, dan ingin terus mengasah kemampuan agar bisa membuat sistem yang berguna.</p>
+      <dl class="data">
+        <dt>Nama lengkap</dt><dd>Razaq Ahmad</dd>
+        <dt>Kota Kelahiran</dt><dd>Jakarta Pusat</dd>
+        <dt>Hobi</dt><dd>Olahraga</dd>
+        <dt>Minat</dt><dd>Pemrograman, basis data</dd>
+        <dt>Alamat</dt><dd>Crystal Pamulang Residence</dd>
+      </dl>
+    </section>
+
+    <!-- Pendidikan -->
+    <section id="pendidikan">
+      <h2>Pendidikan</h2>
+      <ul class="garis-waktu">
+        <li><strong>Universitas Gunadarma</strong>S1 Sistem Informasi, sekarang semester 5</li>
+        <li><strong>SMA Waskito</strong>IPS, 2021 - 2024</li>
+        <li><strong>SMP Negeri 2 Jakarta</strong>2018 - 2021</li>
+      </ul>
+    </section>
+
+    <!-- Project -->
+    <section id="project">
+      <h2>Project</h2>
+      <div class="kartu-baris">
+        <article class="kartu">
+          <span class="kartu-no">01</span>
+          <h3>Game Pong</h3>
+          <p>Game Pong yang dibuat dengan Java dan Raylib. Lengkap dengan pengendalian papan, mode singleplayer vs AI, multiplayer, dan penghitung skor.</p>
+          <a href="#demo-pong" class="link-demo">Coba Demo Langsung ↓</a>
+        </article>
+        <article class="kartu">
+          <span class="kartu-no">02</span>
+          <h3>Sistem Reservasi Hotel</h3>
+          <p>Basis Data · ERD</p>
+        </article>
+      </div>
+
+      <!-- Live Demo Frame (iFrame) -->
+      <div id="demo-pong" class="game-showcase">
+        <div class="game-showcase-header">
+          <div class="window-dots">
+            <span class="dot dot-red"></span>
+            <span class="dot dot-yellow"></span>
+            <span class="dot dot-green"></span>
+          </div>
+          <span class="game-showcase-title">Interactive Frame — Demo Game Pong</span>
+          <a href="game-pong/index.html" target="_blank" class="game-fullscreen-btn" title="Buka di tab baru">⛶ Tab Baru</a>
+        </div>
+        <div class="game-iframe-container">
+          <iframe
+            src="game-pong/index.html"
+            title="Live Demo Game Pong"
+            loading="lazy"
+            allow="fullscreen"
+          ></iframe>
+        </div>
+        <div class="game-showcase-footer">
+          <p>🎮 <strong>Instruksi Game:</strong> Klik tombol <em>START</em> di dalam frame → pilih mode. Gunakan tombol keyboard <strong>W / S</strong> (Player 1) dan <strong>Panah Atas / Bawah</strong> (Player 2 / AI). Tekan <strong>ESC</strong> untuk jeda (Pause).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keahlian + Tabel (digabung) -->
+    <section id="keahlian">
+      <h2>Keahlian</h2>
+
+      <!-- Chip keahlian -->
+      <div class="chip-baris">
+        <span class="chip">HTML</span>
+        <span class="chip">CSS</span>
+        <span class="chip">MsExcel</span>
+        <span class="chip">MsWord</span>
+        <span class="chip">SQL</span>
+        <span class="chip">Java</span>
+      </div>
+
+      <!-- Tabel rekap di bawah chip -->
+      <p class="keahlian-sub">Rekap tingkat kemampuan:</p>
+      <div class="tabel-wrapper">
+        <table class="tabel-keahlian">
+          <caption>Data Keahlian — Razaq Ahmad</caption>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Keahlian</th>
+              <th>Kategori</th>
+              <th>Tingkat</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>HTML &amp; CSS</td>
+              <td>Web Development</td>
+              <td><span class="badge badge-hijau">Menengah</span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>SQL</td>
+              <td>Basis Data</td>
+              <td><span class="badge badge-biru">Dasar</span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Microsoft Excel</td>
+              <td>Produktivitas</td>
+              <td><span class="badge badge-hijau">Menengah</span></td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Microsoft Word</td>
+              <td>Produktivitas</td>
+              <td><span class="badge badge-hijau">Menengah</span></td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Java (Raylib)</td>
+              <td>Pemrograman</td>
+              <td><span class="badge badge-biru">Dasar</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Kontak + Form -->
+    <section id="kontak" class="kontak">
+      <h2>Mari terhubung</h2>
+      <p>Punya pertanyaan atau ingin berdiskusi? Isi formulir di bawah atau hubungi lewat email.</p>
+      <a href="mailto:razkys.99@gmail.com" class="email">razkys.99@gmail.com</a>
+
+      <form action="https://formspree.io/f/mzedlekn" method="POST" class="form-kontak">
+        <div class="form-grup">
+          <label for="nama">Nama lengkap</label>
+          <input type="text" id="nama" name="nama" placeholder="Nama kamu" required>
+        </div>
+        <div class="form-grup">
+          <label for="email-form">Email</label>
+          <input type="email" id="email-form" name="email" placeholder="email@contoh.com" required>
+        </div>
+        <div class="form-grup">
+          <label for="topik">Topik</label>
+          <select id="topik" name="topik">
+            <option value="">— Pilih topik —</option>
+            <option value="kolaborasi">Kolaborasi project</option>
+            <option value="diskusi">Diskusi teknis</option>
+            <option value="lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div class="form-grup">
+          <label for="pesan">Pesan</label>
+          <textarea id="pesan" name="pesan" rows="4" placeholder="Tulis pesanmu di sini…" required></textarea>
+        </div>
+        <div class="form-aksi">
+          <button type="submit" class="tombol utama" id="tombol-kirim">Kirim Pesan</button>
+          <button type="reset" class="tombol">Reset</button>
+        </div>
+        <p id="status-form" class="form-status" aria-live="polite"></p>
+      </form>
+
+      <div class="sosmed">
+        <a href="https://instagram.com/razk_ys" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://github.com/akurazaq999-design" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>&copy; 2026 Razaq. Tugas Pemrograman Web, Sistem Informasi.</footer>
+  <script src="js/script.js"></script>
+</body>
+</html>

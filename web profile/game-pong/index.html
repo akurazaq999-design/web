@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Game Pong - Web Demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0a0a0a;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      cursor: default;
+    }
+    .hud-controls {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+    .hud-btn {
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: background 0.2s;
+    }
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .mobile-controls {
+      position: absolute;
+      bottom: 12px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 16px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .touch-pad {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .touch-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      touch-action: manipulation;
+    }
+    .touch-btn:active {
+      background: rgba(255, 255, 255, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+    
+    <div class="hud-controls">
+      <button id="btnPause" class="hud-btn" title="Pause / Menu">⏸ ESC</button>
+      <button id="btnRestart" class="hud-btn" title="Restart">🔄 Restart</button>
+    </div>
+
+    <!-- On-screen touch buttons for mobile/tablet -->
+    <div class="mobile-controls" id="touchControls" style="display: none;">
+      <div class="touch-pad">
+        <button class="touch-btn" id="btnP1Up">▲</button>
+        <button class="touch-btn" id="btnP1Down">▼</button>
+      </div>
+      <div class="touch-pad" id="p2TouchPad" style="display: none;">
+        <button class="touch-btn" id="btnP2Up">▲</button>
+        <button class="touch-btn" id="btnP2Down">▼</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const V_WIDTH = 960;
+    const V_HEIGHT = 540;
+
+    // Game States
+    const GameState = {
+      MENU: 'MENU',
+      MENU1: 'MENU1',
+      PLAYING: 'PLAYING',
+      MULTIPLAYER: 'MULTIPLAYER',
+      PAUSE: 'PAUSE',
+      GAMEOVER: 'GAMEOVER'
+    };
+    let currentState = GameState.MENU;
+
+    // Load Assets
+    const assets = {};
+    const assetNames = [
+      'background', 'start_button', 'exit_button', 
+      'singleplayer', 'multiplayer', 'ResumeButton', 'BackButton'
+    ];
+    let loadedCount = 0;
+
+    assetNames.forEach(name => {
+      const img = new Image();
+      img.src = `Asset/${name}.png`;
+      img.onload = () => {
+        loadedCount++;
+        assets[name] = img;
+      };
+      img.onerror = () => {
+        console.warn(`Asset ${name}.png gagal dimuat, menggunakan placeholder.`);
+        loadedCount++;
+      };
+    });
+
+    // Game Variables
+    const paddleWidth = 14;
+    const paddleHeight = 110;
+    const ballRadius = 11;
+    const playerSpeed = 6.0;
+    const aiSpeed = 5.2;
+
+    let leftPaddleY = V_HEIGHT / 2 - paddleHeight / 2;
+    let rightPaddleY = V_HEIGHT / 2 - paddleHeight / 2;
+
+    let ballX = V_WIDTH / 2;
+    let ballY = V_HEIGHT / 2;
+    let ballSpeedX = 4.0;
+    let ballSpeedY = 4.0;
+    let warnaBola = '#000000';
+
+    let scorePlayer = 0;
+    let scoreComputer = 0;
+    let scorePlayer2 = 0;
+    let pemenang = '';
+
+    // Keyboard state
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.key.toLowerCase()] = true;
+      keys[e.code] = true;
+
+      if (e.key === 'Escape') {
+        if (currentState === GameState.PLAYING || currentState === GameState.MULTIPLAYER) {
+          currentState = GameState.PAUSE;
+        } else if (currentState === GameState.PAUSE) {
+          currentState = GameState.PLAYING;
+        } else if (currentState === GameState.GAMEOVER) {
+          currentState = GameState.MENU;
+        }
+      }
+
+      if (e.key === 'Enter') {
+        if (currentState === GameState.GAMEOVER) {
+          currentState = GameState.MENU;
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+      keys[e.code] = false;
+    });
+
+    // Mouse coordinates mapped to virtual resolution (960x540)
+    let mousePos = { x: 0, y: 0 };
+    let mousePressed = false;
+
+    function getCanvasCoordinates(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = V_WIDTH / rect.width;
+      const scaleY = V_HEIGHT / rect.height;
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      mousePos = getCanvasCoordinates(e);
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      mousePos = getCanvasCoordinates(e);
+      mousePressed = true;
+    });
+
+    canvas.addEventListener('mouseup', () => {
+      mousePressed = false;
+    });
+
+    // Touch support for mobile
+    if ('ontouchstart' in window) {
+      document.getElementById('touchControls').style.display = 'flex';
+    }
+
+    function setupTouch(id, keyProp) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        keys[keyProp] = true;
+      });
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        keys[keyProp] = false;
+      });
+    }
+    setupTouch('btnP1Up', 'KeyW');
+    setupTouch('btnP1Down', 'KeyS');
+    setupTouch('btnP2Up', 'ArrowUp');
+    setupTouch('btnP2Down', 'ArrowDown');
+
+    document.getElementById('btnPause').addEventListener('click', () => {
+      if (currentState === GameState.PLAYING || currentState === GameState.MULTIPLAYER) {
+        currentState = GameState.PAUSE;
+      } else if (currentState === GameState.PAUSE) {
+        currentState = GameState.PLAYING;
+      }
+    });
+
+    document.getElementById('btnRestart').addEventListener('click', () => {
+      resetGame();
+      currentState = GameState.MENU;
+    });
+
+    function resetGame() {
+      ballX = V_WIDTH / 2;
+      ballY = V_HEIGHT / 2;
+      ballSpeedX = (Math.random() > 0.5 ? 4 : -4);
+      ballSpeedY = (Math.random() > 0.5 ? 4 : -4);
+      leftPaddleY = V_HEIGHT / 2 - paddleHeight / 2;
+      rightPaddleY = V_HEIGHT / 2 - paddleHeight / 2;
+      scorePlayer = 0;
+      scoreComputer = 0;
+      scorePlayer2 = 0;
+      warnaBola = '#000000';
+      pemenang = '';
+    }
+
+    // Collision check: Point in Rectangle
+    function isPointInRect(pt, rect) {
+      return pt.x >= rect.x && pt.x <= rect.x + rect.w &&
+             pt.y >= rect.y && pt.y <= rect.y + rect.h;
+    }
+
+    // Collision: Circle and Rectangle
+    function checkCircleRectCollision(cx, cy, radius, rx, ry, rw, rh) {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return (dx * dx + dy * dy) <= (radius * radius);
+    }
+
+    // Button layout helper
+    function getButtonRect(img, yPos, targetWidth = 240) {
+      let w = targetWidth;
+      let h = img && img.width ? (img.height / img.width) * w : 80;
+      return {
+        x: (V_WIDTH / 2) - (w / 2),
+        y: yPos,
+        w: w,
+        h: h
+      };
+    }
+
+    // Game Update Loop
+    function update() {
+      // Show/hide P2 touch pad in multiplayer
+      const p2Touch = document.getElementById('p2TouchPad');
+      if (p2Touch) {
+        p2Touch.style.display = (currentState === GameState.MULTIPLAYER) ? 'flex' : 'none';
+      }
+
+      switch (currentState) {
+        case GameState.MENU: {
+          const btnStart = getButtonRect(assets['start_button'], 220, 240);
+          const btnExit = getButtonRect(assets['exit_button'], 340, 240);
+
+          if (mousePressed) {
+            if (isPointInRect(mousePos, btnStart)) {
+              currentState = GameState.MENU1;
+              resetGame();
+              mousePressed = false;
+            } else if (isPointInRect(mousePos, btnExit)) {
+              // Reset state
+              resetGame();
+              mousePressed = false;
+            }
+          }
+          break;
+        }
+
+        case GameState.MENU1: {
+          const btnSingle = getButtonRect(assets['singleplayer'], 190, 260);
+          const btnMulti = getButtonRect(assets['multiplayer'], 340, 260);
+
+          if (mousePressed) {
+            if (isPointInRect(mousePos, btnSingle)) {
+              currentState = GameState.PLAYING;
+              resetGame();
+              mousePressed = false;
+            } else if (isPointInRect(mousePos, btnMulti)) {
+              currentState = GameState.MULTIPLAYER;
+              resetGame();
+              mousePressed = false;
+            }
+          }
+          break;
+        }
+
+        case GameState.PLAYING: {
+          // Kontrol Player Kiri: W / S atau UP / DOWN
+          if ((keys['w'] || keys['KeyW'] || keys['arrowup'] || keys['ArrowUp']) && leftPaddleY > 0) {
+            leftPaddleY -= playerSpeed;
+          }
+          if ((keys['s'] || keys['KeyS'] || keys['arrowdown'] || keys['ArrowDown']) && leftPaddleY < V_HEIGHT - paddleHeight) {
+            leftPaddleY += playerSpeed;
+          }
+
+          // AI Komputer (Paddle Kanan)
+          const rightPaddleCenter = rightPaddleY + (paddleHeight / 2);
+          if (ballSpeedX > 0) {
+            if (ballY < rightPaddleCenter - 10 && rightPaddleY > 0) {
+              rightPaddleY -= aiSpeed;
+            } else if (ballY > rightPaddleCenter + 10 && rightPaddleY < V_HEIGHT - paddleHeight) {
+              rightPaddleY += aiSpeed;
+            }
+          } else {
+            // Kembali ke tengah
+            if (rightPaddleCenter < V_HEIGHT / 2 - 10) {
+              rightPaddleY += 2.0;
+            } else if (rightPaddleCenter > V_HEIGHT / 2 + 10) {
+              rightPaddleY -= 2.0;
+            }
+          }
+
+          // Gerak Bola
+          ballX += ballSpeedX;
+          ballY += ballSpeedY;
+
+          // Pantulan atas & bawah
+          if (ballY >= V_HEIGHT - ballRadius) {
+            ballY = V_HEIGHT - ballRadius;
+            ballSpeedY *= -1;
+          }
+          if (ballY <= ballRadius) {
+            ballY = ballRadius;
+            ballSpeedY *= -1;
+          }
+
+          // Tabrakan dengan Paddle
+          const leftPaddle = { x: 20, y: leftPaddleY, w: paddleWidth, h: paddleHeight };
+          const rightPaddle = { x: V_WIDTH - 20 - paddleWidth, y: rightPaddleY, w: paddleWidth, h: paddleHeight };
+
+          if (checkCircleRectCollision(ballX, ballY, ballRadius, leftPaddle.x, leftPaddle.y, leftPaddle.w, leftPaddle.h)) {
+            ballSpeedX = Math.abs(ballSpeedX) * 1.02; // sedikit bertambah cepat
+            // Variasi sudut pantulan
+            const deltaY = ballY - (leftPaddleY + paddleHeight / 2);
+            ballSpeedY = deltaY * 0.12;
+          }
+          if (checkCircleRectCollision(ballX, ballY, ballRadius, rightPaddle.x, rightPaddle.y, rightPaddle.w, rightPaddle.h)) {
+            ballSpeedX = -Math.abs(ballSpeedX) * 1.02;
+            const deltaY = ballY - (rightPaddleY + paddleHeight / 2);
+            ballSpeedY = deltaY * 0.12;
+          }
+
+          // Gol ke kiri (Komputer skor)
+          if (ballX <= 0) {
+            scoreComputer++;
+            if (scoreComputer >= 10) {
+              pemenang = "KOMPUTER MENANG!";
+              currentState = GameState.GAMEOVER;
+            } else {
+              ballX = V_WIDTH / 2;
+              ballY = V_HEIGHT / 2;
+              ballSpeedX = 4.0;
+              ballSpeedY = (Math.random() - 0.5) * 6;
+              warnaBola = '#e11d48'; // Merah
+            }
+          } else if (ballX >= V_WIDTH) {
+            scorePlayer++;
+            if (scorePlayer >= 10) {
+              pemenang = "PEMAIN MENANG!";
+              currentState = GameState.GAMEOVER;
+            } else {
+              ballX = V_WIDTH / 2;
+              ballY = V_HEIGHT / 2;
+              ballSpeedX = -4.0;
+              ballSpeedY = (Math.random() - 0.5) * 6;
+              warnaBola = '#22c55e'; // Hijau
+            }
+          }
+          break;
+        }
+
+        case GameState.MULTIPLAYER: {
+          // Player 1 (Kiri): W & S
+          if ((keys['w'] || keys['KeyW']) && leftPaddleY > 0) {
+            leftPaddleY -= playerSpeed;
+          }
+          if ((keys['s'] || keys['KeyS']) && leftPaddleY < V_HEIGHT - paddleHeight) {
+            leftPaddleY += playerSpeed;
+          }
+
+          // Player 2 (Kanan): UP & DOWN
+          if ((keys['arrowup'] || keys['ArrowUp']) && rightPaddleY > 0) {
+            rightPaddleY -= playerSpeed;
+          }
+          if ((keys['arrowdown'] || keys['ArrowDown']) && rightPaddleY < V_HEIGHT - paddleHeight) {
+            rightPaddleY += playerSpeed;
+          }
+
+          // Gerak Bola
+          ballX += ballSpeedX;
+          ballY += ballSpeedY;
+
+          if (ballY >= V_HEIGHT - ballRadius) {
+            ballY = V_HEIGHT - ballRadius;
+            ballSpeedY *= -1;
+          }
+          if (ballY <= ballRadius) {
+            ballY = ballRadius;
+            ballSpeedY *= -1;
+          }
+
+          const leftPaddle = { x: 20, y: leftPaddleY, w: paddleWidth, h: paddleHeight };
+          const rightPaddle = { x: V_WIDTH - 20 - paddleWidth, y: rightPaddleY, w: paddleWidth, h: paddleHeight };
+
+          if (checkCircleRectCollision(ballX, ballY, ballRadius, leftPaddle.x, leftPaddle.y, leftPaddle.w, leftPaddle.h)) {
+            ballSpeedX = Math.abs(ballSpeedX) * 1.02;
+            const deltaY = ballY - (leftPaddleY + paddleHeight / 2);
+            ballSpeedY = deltaY * 0.12;
+          }
+          if (checkCircleRectCollision(ballX, ballY, ballRadius, rightPaddle.x, rightPaddle.y, rightPaddle.w, rightPaddle.h)) {
+            ballSpeedX = -Math.abs(ballSpeedX) * 1.02;
+            const deltaY = ballY - (rightPaddleY + paddleHeight / 2);
+            ballSpeedY = deltaY * 0.12;
+          }
+
+          if (ballX <= 0) {
+            scorePlayer2++;
+            if (scorePlayer2 >= 10) {
+              pemenang = "PLAYER 2 MENANG!";
+              currentState = GameState.GAMEOVER;
+            } else {
+              ballX = V_WIDTH / 2;
+              ballY = V_HEIGHT / 2;
+              ballSpeedX = 4.0;
+              ballSpeedY = (Math.random() - 0.5) * 6;
+              warnaBola = '#e11d48';
+            }
+          } else if (ballX >= V_WIDTH) {
+            scorePlayer++;
+            if (scorePlayer >= 10) {
+              pemenang = "PLAYER 1 MENANG!";
+              currentState = GameState.GAMEOVER;
+            } else {
+              ballX = V_WIDTH / 2;
+              ballY = V_HEIGHT / 2;
+              ballSpeedX = -4.0;
+              ballSpeedY = (Math.random() - 0.5) * 6;
+              warnaBola = '#22c55e';
+            }
+          }
+          break;
+        }
+
+        case GameState.PAUSE: {
+          const btnResume = getButtonRect(assets['ResumeButton'], 160, 240);
+          const btnExit = getButtonRect(assets['exit_button'], 260, 200);
+          const btnBack = getButtonRect(assets['BackButton'], 370, 240);
+
+          if (mousePressed) {
+            if (isPointInRect(mousePos, btnResume)) {
+              currentState = GameState.PLAYING;
+              mousePressed = false;
+            } else if (isPointInRect(mousePos, btnBack)) {
+              currentState = GameState.MENU;
+              resetGame();
+              mousePressed = false;
+            } else if (isPointInRect(mousePos, btnExit)) {
+              currentState = GameState.MENU;
+              resetGame();
+              mousePressed = false;
+            }
+          }
+          break;
+        }
+
+        case GameState.GAMEOVER: {
+          if (mousePressed) {
+            currentState = GameState.MENU;
+            resetGame();
+            mousePressed = false;
+          }
+          break;
+        }
+      }
+    }
+
+    // Helper: Draw Button with Hover Tint
+    function drawButton(img, rect) {
+      if (!img) return;
+      const isHover = isPointInRect(mousePos, rect);
+      ctx.save();
+      if (isHover) {
+        ctx.filter = 'brightness(0.85)';
+      }
+      ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h);
+      ctx.restore();
+    }
+
+    // Game Draw Loop
+    function draw() {
+      ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      switch (currentState) {
+        case GameState.MENU: {
+          if (assets['background']) {
+            ctx.drawImage(assets['background'], 0, 0, V_WIDTH, V_HEIGHT);
+          } else {
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+          }
+          const btnStart = getButtonRect(assets['start_button'], 220, 240);
+          const btnExit = getButtonRect(assets['exit_button'], 340, 240);
+          drawButton(assets['start_button'], btnStart);
+          drawButton(assets['exit_button'], btnExit);
+          break;
+        }
+
+        case GameState.MENU1: {
+          if (assets['background']) {
+            ctx.drawImage(assets['background'], 0, 0, V_WIDTH, V_HEIGHT);
+          } else {
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+          }
+          const btnSingle = getButtonRect(assets['singleplayer'], 190, 260);
+          const btnMulti = getButtonRect(assets['multiplayer'], 340, 260);
+          drawButton(assets['singleplayer'], btnSingle);
+          drawButton(assets['multiplayer'], btnMulti);
+          break;
+        }
+
+        case GameState.PLAYING:
+        case GameState.MULTIPLAYER: {
+          // Background DarkGreen
+          ctx.fillStyle = '#064e3b';
+          ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+          // Net Tengah
+          ctx.fillStyle = '#9ca3af';
+          for (let y = 0; y < V_HEIGHT; y += 30) {
+            ctx.fillRect(V_WIDTH / 2 - 2, y, 4, 15);
+          }
+
+          // Paddle Kiri (Hijau)
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(20, leftPaddleY, paddleWidth, paddleHeight);
+
+          // Paddle Kanan (Merah)
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(V_WIDTH - 20 - paddleWidth, rightPaddleY, paddleWidth, paddleHeight);
+
+          // Bola
+          ctx.beginPath();
+          ctx.arc(ballX, ballY, ballRadius, 0, Math.PI * 2);
+          ctx.fillStyle = warnaBola;
+          ctx.fill();
+
+          // Skor
+          ctx.font = 'bold 44px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#22c55e';
+          ctx.fillText(scorePlayer, V_WIDTH / 4, 60);
+
+          ctx.fillStyle = '#ef4444';
+          const p2Score = (currentState === GameState.MULTIPLAYER) ? scorePlayer2 : scoreComputer;
+          ctx.fillText(p2Score, (V_WIDTH * 3) / 4, 60);
+
+          // Garis Bawah Skor
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(V_WIDTH / 4 - 30, 72, 60, 4);
+
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect((V_WIDTH * 3) / 4 - 30, 72, 60, 4);
+
+          // Instruksi Kecil
+          ctx.font = '14px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#e5e7eb';
+          if (currentState === GameState.PLAYING) {
+            ctx.fillText('Kontrol: W / S atau Panah Atas / Bawah  |  ESC untuk Pause', 16, V_HEIGHT - 16);
+          } else {
+            ctx.fillText('P1: W / S  |  P2: Panah Atas / Bawah  |  ESC untuk Pause', 16, V_HEIGHT - 16);
+          }
+          break;
+        }
+
+        case GameState.PAUSE: {
+          ctx.fillStyle = '#d1d5db';
+          ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+          const btnResume = getButtonRect(assets['ResumeButton'], 160, 240);
+          const btnExit = getButtonRect(assets['exit_button'], 260, 200);
+          const btnBack = getButtonRect(assets['BackButton'], 370, 240);
+
+          drawButton(assets['ResumeButton'], btnResume);
+          drawButton(assets['exit_button'], btnExit);
+          drawButton(assets['BackButton'], btnBack);
+          break;
+        }
+
+        case GameState.GAMEOVER: {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+          ctx.font = 'bold 54px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#111827';
+          ctx.fillText('GAME OVER', V_WIDTH / 2, V_HEIGHT / 2 - 50);
+
+          ctx.font = 'bold 36px sans-serif';
+          if (pemenang.includes('KOMPUTER') || pemenang.includes('2')) {
+            ctx.fillStyle = '#ef4444';
+          } else {
+            ctx.fillStyle = '#16a34a';
+          }
+          ctx.fillText(pemenang, V_WIDTH / 2, V_HEIGHT / 2 + 15);
+
+          ctx.font = '18px sans-serif';
+          ctx.fillStyle = '#6b7280';
+          ctx.fillText('Tekan ENTER atau Klik Layar untuk ke Menu', V_WIDTH / 2, V_HEIGHT / 2 + 80);
+          break;
+        }
+      }
+    }
+
+    // Main Game Loop
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
